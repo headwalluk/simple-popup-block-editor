@@ -1,0 +1,15 @@
+{
+  "name": "simple-popup-block-editor",
+  "version": "0.2.0",
+  "description": "Editor sidebar panel for the Simple Popup Block Editor plugin.",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "wp-scripts build",
+    "start": "wp-scripts start",
+    "lint:js": "wp-scripts lint-js src"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^30.0.0"
+  }
+}

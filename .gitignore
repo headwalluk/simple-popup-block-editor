@@ -1,0 +1,15 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# The compiled editor sidebar panel (build/) is INTENTIONALLY committed so the
+# plugin installs without a Node toolchain. Do NOT ignore it.
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*~
+.idea/
+.vscode/
