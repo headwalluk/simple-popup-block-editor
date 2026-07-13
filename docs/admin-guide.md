@@ -22,7 +22,7 @@ Open the document settings sidebar (the cog) to find two panels: **Popup** and
 | **Delay / Scroll depth** | The number for the chosen trigger. Hidden for exit intent. |
 | **Frequency** | *Once until dismissed* (default) or *Every page load* (useful for previewing/testing). |
 | **Dismiss on backdrop click** | When on, clicking the dark overlay closes the popup. Turn off to require the close button. |
-| **Campaign** | Shows the current campaign ID and the **Start new campaign** button. |
+| **Campaign** | The campaign this popup belongs to. Pick an existing campaign or type a name and **Create** a new one. Pointing a popup at a different campaign resets dismissals so everyone sees it again. |
 
 ## Panel: Display Conditions
 
@@ -46,19 +46,26 @@ ID) shows.
 
 A draft popup never shows, even if Active is on — publish it first.
 
-## Start a new campaign
+## Start (or switch) a campaign
 
-Dismissals are remembered per visitor **until you start a new campaign**. When
-you want everyone to see the popup again (a new offer, refreshed content):
+Each popup belongs to exactly one **campaign**. Dismissals are remembered per
+visitor **for as long as the popup stays on the same campaign**. When you want
+everyone to see the popup again (a new offer, refreshed content), point it at a
+different campaign:
 
 1. Edit the popup.
-2. Under **Campaign**, click **Start new campaign** and confirm.
+2. Under **Campaign**, either pick another campaign from the list, or type a name
+   and click **Create** to make a new one.
 3. **Update** the popup to save.
 
-This bumps the campaign ID, which invalidates every visitor's stored dismissal —
-so returning visitors see the popup fresh on their next page load. There is no
-per-visitor state to manage, and it is cache-safe (dismissal lives in the
-browser's `localStorage`, never in a cookie).
+Because the stored dismissal is keyed by the campaign, switching to a different
+one invalidates every visitor's dismissal — returning visitors see the popup
+fresh on their next page load. There is no per-visitor state to manage, and it is
+cache-safe (dismissal lives in the browser's `localStorage`, never in a cookie).
+
+Campaigns are a normal WordPress taxonomy, so you can also manage them (rename,
+review, group popups) under **Popups → Campaigns**. Renaming a campaign does *not*
+reset dismissals — only moving a popup to a different campaign does.
 
 ## Good to know
 

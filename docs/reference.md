@@ -17,6 +17,30 @@ namespace — never hardcode these literals elsewhere.
 The popup has no front-end URL of its own; it only ever renders inside another
 page. The post content is the popup body.
 
+## Campaign taxonomy
+
+| | |
+|---|---|
+| Slug | `hw_popup_campaign` |
+| Constant | `TAXONOMY` |
+| Attached to | `hw_popup` |
+| Visibility | `public=false`, `publicly_queryable=false`, `hierarchical=false`, `rewrite=false` |
+| REST | `show_in_rest=true` (so the sidebar can read/assign terms) |
+| Default term | `Default` (`DEF_CAMPAIGN_TERM_SLUG` / `DEF_CAMPAIGN_TERM_NAME`), seeded on activation |
+
+A popup belongs to **exactly one** campaign term, enforced server-side
+(`Campaign::normalize_terms()` on save and on any term change: zero terms → the
+Default term; two or more → the lowest `term_id` survives). The term's `term_id`
+is the final segment of the `localStorage` dismissal key, so pointing a popup at a
+different campaign resets dismissals with no dedicated server action.
+`Campaign::get_campaign_term_id( $post_id )` is the single source of truth, and
+normalises on read as well as write.
+
+> The pre-0.3.0 `_hw_popup_campaign_id` integer counter (`META_CAMPAIGN_ID` /
+> `DEF_CAMPAIGN_ID`) is **deprecated** — superseded by this taxonomy. The
+> constants remain only so uninstall can clean up meta left on pre-refactor posts;
+> nothing in the running plugin reads them.
+
 ## Post meta
 
 All meta is single, REST-exposed (with a schema for the array/object fields),
@@ -25,7 +49,6 @@ server-side sanitised, and gated by an `edit_post` auth callback.
 | Meta key | Constant | Type | Default |
 |---|---|---|---|
 | `_hw_popup_active` | `META_ACTIVE` | bool | `false` |
-| `_hw_popup_campaign_id` | `META_CAMPAIGN_ID` | int | `1` |
 | `_hw_popup_trigger` | `META_TRIGGER` | string (enum) | `delay` |
 | `_hw_popup_trigger_value` | `META_TRIGGER_VALUE` | int | `3` |
 | `_hw_popup_include_rules` | `META_INCLUDE_RULES` | array of rule objects | `[]` (= entire site) |
@@ -82,4 +105,8 @@ otherwise.
 | Front-end handle (js + css) | `HANDLE_FRONTEND` | `hw-popup-frontend` |
 | Editor sidebar handle | `HANDLE_SIDEBAR` | `hw-popup-sidebar` |
 | Localized config object | `JS_CONFIG_OBJECT` | `window.hwPopupConfig` |
-| localStorage dismissal key | `DISMISS_KEY_PREFIX` | `hw_popup_dismissed_<postID>_<campaignID>` |
+| localStorage dismissal key | `DISMISS_KEY_PREFIX` | `hw_popup_dismissed_<postID>_<campaignTermID>` |
+
+The final segment is the popup's campaign `term_id` (`Campaign::get_campaign_term_id()`),
+still an integer — so `assets/popup.js` and the key format are unchanged from the
+counter model.

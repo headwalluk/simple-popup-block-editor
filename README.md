@@ -4,7 +4,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
 ![WooCommerce](https://img.shields.io/badge/WooCommerce-optional-7F54B3?logo=woocommerce&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPLv2%20or%20later-blue)
-![Version](https://img.shields.io/badge/version-0.2.0-orange)
+![Version](https://img.shields.io/badge/version-0.3.1-orange)
 
 A lean WordPress plugin for **campaign popups authored in the block editor**,
 shown on the front end when server-side display conditions match, and dismissed
@@ -24,8 +24,9 @@ or published.
 - **Display conditions** combine WHO (logged-in / out / by role) with WHERE
   (include/exclude rule sets: post type, specific content, taxonomy term,
   WooCommerce cart/checkout/account), with exclude always winning.
-- **Dismissal** lives in `localStorage`, keyed by popup + campaign, so it is
-  cache-safe; "Start new campaign" makes every visitor see the popup again.
+- **Dismissal** lives in `localStorage`, keyed by popup + campaign term, so it is
+  cache-safe; pointing a popup at a different **campaign** (a taxonomy term) makes
+  every visitor see it again.
 
 ## Who it's for
 
@@ -40,7 +41,7 @@ popup will actually show.
 The `docs/` directory is the entry point for developers and administrators:
 
 - [docs/admin-guide.md](docs/admin-guide.md) — creating a popup, setting
-  conditions, activating, starting a new campaign
+  conditions, activating, and switching campaigns
 - [docs/display-conditions.md](docs/display-conditions.md) — the WHO ∧ WHERE
   condition model, rule vocabulary, and worked examples
 - [docs/architecture.md](docs/architecture.md) — plugin structure, components,
@@ -58,11 +59,11 @@ release notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Status
 
-Pre-release (`0.2.0`). The back end (custom post type, meta, editor sidebar
-panel, condition engine, active-popup selection) and the front end (rendering,
-triggers, dismissal, accessibility) are complete and verified headlessly; the
-interactive UI is pending a browser smoke test. Uninstall handling is next. See
-the project tracker.
+Pre-release (`0.3.1`). The back end (custom post type, meta, campaign taxonomy,
+editor sidebar panel, condition engine, active-popup selection) and the front end
+(rendering, triggers, dismissal, accessibility) are complete and verified
+headlessly. Being trialled on a live client site; uninstall handling and the
+final acceptance pass are next. See the project tracker.
 
 ## License
 

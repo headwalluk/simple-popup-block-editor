@@ -3,7 +3,7 @@
  * Plugin Name:       Simple Popup Block Editor
  * Plugin URI:        https://headwall-hosting.com/
  * Description:       Campaign popups authored in the block editor, with server-side display conditions and campaign-scoped, cache-safe dismissal. Lean and leak-free — zero outbound HTTP, no admin notices, no telemetry.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 6.0
  * Requires PHP:      8.3
  * Author:            Headwall Hosting / Paul Faulkner
@@ -19,7 +19,7 @@
 defined( 'ABSPATH' ) || die();
 
 const HWP_NAME    = 'simple-popup-block-editor';
-const HWP_VERSION = '0.3.0';
+const HWP_VERSION = '0.3.1';
 
 define( 'HWP_FILE', __FILE__ );
 define( 'HWP_BASENAME', plugin_basename( __FILE__ ) );

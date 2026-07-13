@@ -21,16 +21,18 @@ conventions are in [`CLAUDE.md`](../CLAUDE.md).
 ```
 simple-popup-block-editor.php   Bootstrap: header, HWP_* constants, requires, activation/deactivation, run
 constants.php                   Namespaced constants (POST_TYPE, META_*, OPT_*, DEF_*, enums, handles)
-functions-private.php           Namespaced helpers: get_plugin(), get_popup_controller(), get_conditions(), get_active()
+functions-private.php           Namespaced helpers: get_plugin(), get_popup_controller(), get_campaign(), get_conditions(), get_active(), get_frontend()
 functions.php                   Public non-namespaced API (hw_popup_*)
 includes/
   class-plugin.php              Orchestrator — ALL add_action/add_filter registered here
   class-popup-controller.php    Registers the CPT + meta, admin column, editor-asset enqueue
+  class-campaign.php            Registers the hw_popup_campaign taxonomy + one-term-per-popup enforcement
   class-conditions.php          popup_matches() — WHO ∧ WHERE evaluation
   class-active.php              Active-popup query + is_active() + resolve_for_request() selection
+  class-frontend.php            wp_enqueue_scripts + wp_footer render of the resolved popup
 src/                            Editor sidebar panel source (ES modules)
 build/                          Committed compiled sidebar panel (index.js + index.asset.php)
-assets/                         Front-end popup.js / popup.css (hand-written vanilla — front-end rendering milestone)
+assets/                         Front-end popup.js / popup.css (hand-written vanilla)
 uninstall.php                   Data teardown on delete (uninstall milestone)
 ```
 
@@ -65,12 +67,17 @@ See [hooks.md](hooks.md) for the concrete list.
 |---|---|
 | `Plugin` | Orchestrator; registers all hooks; lazy component accessors. |
 | `Popup_Controller` | Registers the `hw_popup` CPT and its meta; admin Active column; enqueues the editor sidebar panel. |
+| `Campaign` | Registers the `hw_popup_campaign` taxonomy; enforces exactly one campaign term per popup; `get_campaign_term_id()` is the single source of truth for the dismissal key. |
 | `Conditions` | `popup_matches( $post_id )` — WHO (audience) ∧ WHERE (include/exclude rules); exclude wins; Woo-guarded. |
 | `Active` | `get_active_popup_ids()`, `is_active( $id )`, and `resolve_for_request()` — selects the highest-ID eligible active popup. |
+| `Frontend` | On `wp_enqueue_scripts` resolves the winning popup and enqueues assets only if one wins; on `wp_footer` prints the accessible dialog markup. |
 
-There is intentionally **no** `Campaign` class: the "Start new campaign" action
-and the Active toggle are plain post-meta writes performed by the editor sidebar
-over REST (already `edit_post`-gated).
+A popup's **campaign** is a term in the non-public `hw_popup_campaign` taxonomy
+(exactly one per popup, enforced server-side). The term's `term_id` is baked into
+the `localStorage` dismissal key, so pointing a popup at a different campaign
+resets dismissals with no dedicated server action — the sidebar assigns the term
+over REST (already `edit_post`-gated), and the Active toggle is a plain post-meta
+write the same way.
 
 ## Editor sidebar build
 

@@ -12,6 +12,40 @@ the first `1.0.0` release.
 
 ## [Unreleased]
 
+---
+
+## [0.3.1] - 2026-07-13
+
+### Changed
+- **Documentation** — brought `README.md`, `docs/` (admin guide, architecture,
+  reference, hooks), `CLAUDE.md`, and the project tracker in line with the campaign
+  taxonomy: the campaign is now documented as a `hw_popup_campaign` term (one per
+  popup, `Default` fallback), the dismissal key as `..._<postID>_<campaignTermID>`,
+  and the `Campaign` / `Frontend` classes and their hooks are described. No
+  runtime code change.
+
+---
+
+## [0.3.0] - 2026-07-13
+
+### Changed
+- **Campaigns are now a taxonomy, not a counter.** The per-popup
+  `_hw_popup_campaign_id` integer and the "Start new campaign" button are replaced
+  by a non-public `hw_popup_campaign` taxonomy; each popup belongs to exactly one
+  campaign term (enforced server-side — zero terms fall back to a seeded **Default**
+  term; two or more are trimmed to the lowest `term_id`). The term's `term_id` is
+  the final segment of the `localStorage` dismissal key, so pointing a popup at a
+  different campaign resets dismissals — `assets/popup.js` and the key format are
+  unchanged (the segment stays an integer). Campaigns are groupable and manageable
+  under **Popups → Campaigns**.
+- **Editor sidebar** — the Campaign control is now a single-select over the
+  taxonomy (pick an existing campaign or create a new one) instead of the campaign-
+  ID display + "Start new campaign" button.
+
+### Deprecated
+- `META_CAMPAIGN_ID` / `DEF_CAMPAIGN_ID` — retained only so uninstall can clean up
+  meta on pre-refactor posts; nothing in the running plugin reads them.
+
 ### Added
 - **Front-end rendering** (`Frontend`) — on `wp_enqueue_scripts`, resolves the
   winning popup and, only if one wins, enqueues the small JS/CSS and localizes a
@@ -21,7 +55,7 @@ the first `1.0.0` release.
   `the_content` pipeline so blocks, shortcodes, and embeds resolve as in a post.
 - **Front-end behaviour** (`assets/popup.js`, vanilla, no jQuery) — time-delay,
   exit-intent (desktop; touch is a no-op), and scroll-depth triggers;
-  `localStorage` dismissal keyed by popup + campaign (guarded for private mode —
+  `localStorage` dismissal keyed by popup + campaign term (guarded for private mode —
   degrades to showing); close via button, ESC, or backdrop click; focus trap with
   restore; "once until dismissed" vs "every page load" frequency.
 - **`assets/popup.css`** — minimal overlay/dialog/close styling; respects

@@ -47,11 +47,12 @@ are baked into the acceptance-criteria grep tests and any installed site's data:
 |---|---|
 | CPT | `hw_popup` |
 | Active-state meta (per post) | `_hw_popup_active` |
-| Campaign ID meta | `_hw_popup_campaign_id` |
+| Campaign taxonomy (one term per popup) | `hw_popup_campaign` |
+| Campaign ID meta *(deprecated — replaced by the taxonomy)* | `_hw_popup_campaign_id` |
 | Include rules meta | `_hw_popup_include_rules` |
 | Exclude rules meta | `_hw_popup_exclude_rules` |
 | Audience meta | `_hw_popup_audience` |
-| localStorage dismissal key | `hw_popup_dismissed_<postID>_<campaignID>` |
+| localStorage dismissal key | `hw_popup_dismissed_<postID>_<campaignTermID>` |
 
 Code-side prefixes:
 
@@ -95,7 +96,7 @@ simple-popup-block-editor/
     class-active.php              # single-active pointer + activate/deactivate
     class-conditions.php          # evaluate include/exclude rules, Woo checkout/cart
     class-frontend.php            # enqueue + wp_footer render + localize config
-    class-campaign.php            # campaign-id increment ("start new campaign")
+    class-campaign.php            # hw_popup_campaign taxonomy + one-term-per-popup enforcement
   src/
     sidebar-panel.js              # editor PluginDocumentSettingPanel (compiled → build/)
   build/                          # COMMITTED compiled editor asset + asset.php
@@ -139,8 +140,8 @@ instantiated behind `get_*()` accessors on `Plugin`, and reached from helpers in
   `publicly_queryable => false`, `exclude_from_search => true`, `show_ui => true`,
   `show_in_rest => true`, `supports => ['title','editor','custom-fields']`.
   The popup must **never** render as a standalone front-end page. Registers post
-  meta (`show_in_rest` + `auth_callback` gating `edit_post`), including
-  `_hw_popup_campaign_id` and the sidebar-panel fields.
+  meta (`show_in_rest` + `auth_callback` gating `edit_post`) for the sidebar-panel
+  fields. (The campaign is a taxonomy term, not meta — see `Campaign` below.)
 - **`Active`** — per-post active state (**multiple popups may be active at
   once**), stored in the `_hw_popup_active` post meta. No single-active
   enforcement, no clearing of siblings — activating B leaves A active too.
@@ -166,10 +167,14 @@ instantiated behind `get_*()` accessors on `Plugin`, and reached from helpers in
   wins** enqueue the small JS+CSS and print its hidden markup in `wp_footer`. On
   any non-matching/excluded page, or when nothing wins: enqueue and print
   nothing. Renders the body via `do_blocks()` + a `the_content` filter pass.
-  Localizes a small config object (post id, campaign id, trigger, trigger value,
-  frequency, backdrop flag) with integer casts and `wp_json_encode`.
-- **`Campaign`** — the "Start new campaign" action: increments
-  `_hw_popup_campaign_id`. Nonce-protected, capability-gated (`edit_posts`).
+  Localizes a small config object (post id, campaign term id, trigger, trigger
+  value, frequency, backdrop flag) with integer casts and `wp_json_encode`.
+- **`Campaign`** — registers the non-public `hw_popup_campaign` taxonomy and
+  enforces **exactly one** campaign term per popup (server-side, on save and on any
+  term change): zero terms → a seeded **Default** term; two or more → the lowest
+  `term_id`. `get_campaign_term_id()` is the single source of truth for the
+  dismissal key (normalises on read too). No custom endpoint — the sidebar assigns
+  the term over REST, already `edit_post`-gated.
 
 ### Multiple active popups & the selection rule
 
@@ -188,18 +193,24 @@ v1 — do not build a targeting/weighting engine. A `_hw_popup_priority` post-me
 override (sort by priority desc, then `post_id` desc) is the documented,
 deferred escape hatch **only if** clients hit a real ordering conflict.
 
-### Campaign ID & dismissal model (the important bit)
+### Campaign & dismissal model (the important bit)
 
 This is why the plugin is bespoke — implement it precisely:
 
-- Each popup carries an integer **Campaign ID** in `_hw_popup_campaign_id`,
-  starting at 1.
+- Each popup belongs to **exactly one campaign**, a term in the non-public
+  `hw_popup_campaign` taxonomy (server-enforced; zero terms fall back to a seeded
+  **Default** term). `Campaign::get_campaign_term_id()` is the single source of
+  truth.
 - The front end stores dismissal in `localStorage` under
-  `hw_popup_dismissed_<postID>_<campaignID>`. On load, if the key is present the
+  `hw_popup_dismissed_<postID>_<campaignTermID>` — the final segment is the
+  campaign term's `term_id` (still an integer). On load, if the key is present the
   popup does not show.
-- **"Start new campaign" increments the Campaign ID.** Because the key embeds the
-  campaign id, every previously-dismissed visitor now has a stale key and sees
-  the new popup fresh — no server-side per-visitor state.
+- **Pointing a popup at a different campaign resets dismissals.** Because the key
+  embeds the term id, every previously-dismissed visitor now has a stale key and
+  sees the popup fresh — no server-side per-visitor state, no dedicated action
+  (a different term is simply a different key). *(This replaces the pre-0.3.0
+  integer counter + "Start new campaign" button; the localStorage key format is
+  unchanged, so `assets/popup.js` did not change.)*
 - **Use `localStorage`, never a cookie.** A cookie would vary the request and
   break full-page caching across the estate. Guard for `localStorage` being
   unavailable (private mode) — degrade to *showing* the popup, don't throw.
@@ -259,9 +270,10 @@ viewport — **no-op on touch**, enumerate that branch explicitly), Scroll depth
   casts on IDs). The popup *body* is rendered through the normal block/content
   pipeline (authored by a trusted editor).
 - **Uninstall.** `uninstall.php` removes the plugin's post meta
-  (`_hw_popup_active`, `_hw_popup_campaign_id`, and the sidebar-panel meta) and,
-  only if an explicit "remove all data" setting is ticked, the popup posts
-  themselves. Deactivation leaves data in place.
+  (`_hw_popup_active`, the sidebar-panel meta, and any leftover
+  `_hw_popup_campaign_id` from pre-0.3.0 posts) and — only if an explicit "remove
+  all data" setting is ticked — the popup posts, the `hw_popup_campaign` terms, and
+  their relationships. Deactivation leaves data in place.
 
 ## Gotchas
 
