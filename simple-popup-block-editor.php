@@ -3,7 +3,7 @@
  * Plugin Name:       Simple Popup Block Editor
  * Plugin URI:        https://headwall-hosting.com/
  * Description:       Campaign popups authored in the block editor, with server-side display conditions and campaign-scoped, cache-safe dismissal. Lean and leak-free — zero outbound HTTP, no admin notices, no telemetry.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.0
  * Requires PHP:      8.3
  * Author:            Headwall Hosting / Paul Faulkner
@@ -19,7 +19,7 @@
 defined( 'ABSPATH' ) || die();
 
 const HWP_NAME    = 'simple-popup-block-editor';
-const HWP_VERSION = '0.2.0';
+const HWP_VERSION = '0.3.0';
 
 define( 'HWP_FILE', __FILE__ );
 define( 'HWP_BASENAME', plugin_basename( __FILE__ ) );
@@ -37,6 +37,7 @@ require_once HWP_DIR . 'functions.php';
 
 // Load plugin classes.
 require_once HWP_INCLUDES_DIR . 'class-popup-controller.php';
+require_once HWP_INCLUDES_DIR . 'class-campaign.php';
 require_once HWP_INCLUDES_DIR . 'class-conditions.php';
 require_once HWP_INCLUDES_DIR . 'class-active.php';
 require_once HWP_INCLUDES_DIR . 'class-frontend.php';
@@ -52,6 +53,11 @@ require_once HWP_INCLUDES_DIR . 'class-plugin.php';
  * @return void
  */
 function hwp_activate() {
+	// Seed the default campaign term so every popup has a term to fall back to.
+	// ensure_default_term() registers the taxonomy defensively, since this runs
+	// before the plugin's own `init` handler fires this request.
+	Headwall_Popup\get_campaign()->ensure_default_term();
+
 	// Milestone 8: seed the "remove all data on uninstall" option default, if wanted.
 }
 register_activation_hook( __FILE__, 'hwp_activate' );

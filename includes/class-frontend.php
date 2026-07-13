@@ -138,7 +138,10 @@ class Frontend {
 
 		return array(
 			'postId'           => (int) $post_id,
-			'campaignId'       => (int) get_post_meta( $post_id, META_CAMPAIGN_ID, true ),
+			// The campaign identifier is the popup's single campaign term_id
+			// (get_campaign_term_id() normalises on read). Still an integer, so
+			// popup.js and the dismissal key format are unchanged.
+			'campaignId'       => (int) get_campaign()->get_campaign_term_id( $post_id ),
 			'trigger'          => '' !== $trigger ? $trigger : DEF_TRIGGER,
 			'triggerValue'     => (int) get_post_meta( $post_id, META_TRIGGER_VALUE, true ),
 			'frequency'        => '' !== $frequency ? $frequency : DEF_FREQUENCY,

@@ -84,7 +84,7 @@ export default function PopupPanels() {
 					onChange={ ( value ) => setMeta( META.BACKDROP, value ) }
 					__nextHasNoMarginBottom
 				/>
-				<CampaignControl meta={ meta } setMeta={ setMeta } />
+				<CampaignControl />
 			</PluginDocumentSettingPanel>
 
 			<PluginDocumentSettingPanel name="hw-popup-conditions" title={ __( 'Display Conditions', 'simple-popup-block-editor' ) }>

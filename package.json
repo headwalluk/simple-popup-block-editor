@@ -1,6 +1,6 @@
 {
   "name": "simple-popup-block-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Editor sidebar panel for the Simple Popup Block Editor plugin.",
   "private": true,
   "license": "GPL-2.0-or-later",

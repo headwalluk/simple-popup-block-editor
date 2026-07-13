@@ -32,6 +32,15 @@ function get_popup_controller(): Popup_Controller {
 }
 
 /**
+ * Get the campaign taxonomy component.
+ *
+ * @return Campaign
+ */
+function get_campaign(): Campaign {
+	return get_plugin()->get_campaign();
+}
+
+/**
  * Get the display-condition evaluator.
  *
  * @return Conditions

@@ -24,6 +24,18 @@ defined( 'ABSPATH' ) || die();
 const POST_TYPE = 'hw_popup';
 
 // ============================================================================
+// Taxonomy
+//
+// Campaigns are modelled as a non-hierarchical taxonomy on the popup CPT. Each
+// popup carries exactly one campaign term (server-enforced); that term's
+// term_id is the campaign identifier baked into the localStorage dismissal key,
+// so re-pointing a popup to a different term resets dismissals with no dedicated
+// server action. Replaces the retired `_hw_popup_campaign_id` counter.
+// ============================================================================
+
+const TAXONOMY = 'hw_popup_campaign';
+
+// ============================================================================
 // Admin menu
 // ============================================================================
 
@@ -34,7 +46,10 @@ const MENU_POSITION = 26;
 // Post Meta keys - prefix with META_ ; values are '_hw_popup_*'
 // ============================================================================
 
-const META_ACTIVE        = '_hw_popup_active';
+const META_ACTIVE = '_hw_popup_active';
+// DEPRECATED (13 July 2026): the campaign counter is superseded by the
+// hw_popup_campaign taxonomy. Kept only so uninstall.php can clean up meta left
+// on pre-refactor posts; nothing in the running plugin reads it.
 const META_CAMPAIGN_ID   = '_hw_popup_campaign_id';
 const META_TRIGGER       = '_hw_popup_trigger';
 const META_TRIGGER_VALUE = '_hw_popup_trigger_value';
@@ -93,7 +108,15 @@ const WOO_ACCOUNT  = 'account';
 // Default Values - prefix with DEF_
 // ============================================================================
 
-const DEF_CAMPAIGN_ID   = 1;
+// DEPRECATED (13 July 2026): default for the retired campaign counter. See
+// META_CAMPAIGN_ID.
+const DEF_CAMPAIGN_ID = 1;
+
+// The default campaign term. Created on activation and used as the fallback for
+// any popup linked to zero campaign terms; protected from the single-term trim.
+const DEF_CAMPAIGN_TERM_SLUG = 'default';
+const DEF_CAMPAIGN_TERM_NAME = 'Default';
+
 const DEF_TRIGGER       = TRIGGER_DELAY;
 const DEF_TRIGGER_VALUE = 3;            // Seconds for delay; percent for scroll.
 const DEF_FREQUENCY     = FREQ_ONCE_DISMISSED;
@@ -114,6 +137,7 @@ const JS_CONFIG_OBJECT = 'hwPopupConfig';
 // Client-side dismissal
 // ============================================================================
 
-// localStorage key prefix; the front end appends '<postID>_<campaignID>'.
-// Kept here for reference — the authoritative use is in assets/popup.js.
+// localStorage key prefix; the front end appends '<postID>_<campaignTermID>'.
+// The final segment is the popup's campaign term_id (Campaign::get_campaign_term_id()),
+// still an integer. Kept here for reference — the authoritative use is in assets/popup.js.
 const DISMISS_KEY_PREFIX = 'hw_popup_dismissed_';

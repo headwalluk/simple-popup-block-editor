@@ -7,9 +7,13 @@
 
 export const POST_TYPE = 'hw_popup';
 
+// Campaign taxonomy (a popup belongs to exactly one campaign term). The REST
+// base defaults to the taxonomy name, so it doubles as the post attribute key
+// carrying the assigned term ids. Supersedes the retired _hw_popup_campaign_id.
+export const TAXONOMY = 'hw_popup_campaign';
+
 export const META = {
 	ACTIVE: '_hw_popup_active',
-	CAMPAIGN_ID: '_hw_popup_campaign_id',
 	TRIGGER: '_hw_popup_trigger',
 	TRIGGER_VALUE: '_hw_popup_trigger_value',
 	INCLUDE_RULES: '_hw_popup_include_rules',

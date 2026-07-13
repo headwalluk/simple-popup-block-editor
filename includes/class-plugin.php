@@ -42,6 +42,13 @@ class Plugin {
 		$controller->register_post_type();
 		$controller->register_meta();
 
+		$campaign = $this->get_campaign();
+		$campaign->register_taxonomy();
+		// Enforce one campaign term per popup: on save (default when none) and on
+		// any term change (trim to a single term).
+		add_action( 'save_post_' . POST_TYPE, array( $campaign, 'on_save_post' ) );
+		add_action( 'set_object_terms', array( $campaign, 'on_set_object_terms' ), 10, 4 );
+
 		$frontend = $this->get_frontend();
 		add_action( 'wp_enqueue_scripts', array( $frontend, 'maybe_enqueue' ) );
 		add_action( 'wp_footer', array( $frontend, 'render' ) );
@@ -108,6 +115,26 @@ class Plugin {
 		}
 
 		return $this->popup_controller;
+	}
+
+	/**
+	 * Campaign taxonomy + single-term enforcement.
+	 *
+	 * @var Campaign|null
+	 */
+	private ?Campaign $campaign = null;
+
+	/**
+	 * Get the campaign taxonomy component.
+	 *
+	 * @return Campaign
+	 */
+	public function get_campaign(): Campaign {
+		if ( is_null( $this->campaign ) ) {
+			$this->campaign = new Campaign();
+		}
+
+		return $this->campaign;
 	}
 
 	/**

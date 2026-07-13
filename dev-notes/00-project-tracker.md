@@ -1,9 +1,16 @@
 # Simple Popup Block Editor — Project Tracker
 
-**Version:** 0.2.0-dev (pre-release; target first release 1.0.0)
-**Last Updated:** 10 July 2026
-**Current Phase:** Milestone 8 (Uninstall & Data Hygiene) — next
-**Overall Progress:** ~80% — M1–M7 complete; front-end UI (M3 editor + M6/M7 display) pending a combined browser smoke test
+**Version:** 0.3.0 (pre-release; target first release 1.0.0)
+**Last Updated:** 13 July 2026
+**Current Phase:** Milestone 11 (Campaign Taxonomy Refactor) — code complete & headless-verified; browser smoke test + M8/M9 outstanding
+**Overall Progress:** ~80% — M1–M7 complete; front-end UI (M3 editor + M6/M7 display) pending a combined browser smoke test, which is the real deploy-day risk
+
+> **Deploy-day note (13 July 2026):** the goal today is "enough to let the client
+> set up their first popup," not a fully verified 1.0.0. Before that, we are
+> **replacing the campaign-counter model with a campaign taxonomy** — see
+> **Milestone 11** below, which supersedes the `_hw_popup_campaign_id` counter
+> from M2/M3. The single biggest deploy risk remains the **never-run browser
+> smoke test** (M3 editor UI + M6/M7 runtime), not the campaign model.
 
 ---
 
@@ -46,6 +53,37 @@ All v1 open questions are settled — the build is unblocked.
   selection policy; add the meta later only on a real ordering conflict.
 - [x] **CPT drafting workflow:** draft the next campaign as a normal draft post,
   flip **Active** on when ready. No special "next campaign" staging UI.
+
+### Campaign model — revised 13 July 2026 (supersedes the `_hw_popup_campaign_id` counter)
+
+The per-popup integer counter + "Start new campaign" button is being replaced by
+a **campaign taxonomy**. Rationale: campaigns become first-class *named* entities
+rather than an opaque increment — groupable across popups (shared term → cohort),
+manageable via WordPress's free taxonomy list-table, and the dismissal-reset falls
+out with **no dedicated code** (a different term is simply a different key). See
+Milestone 11 for the build.
+
+- [x] **Campaign identity:** a **non-hierarchical `hw_popup_campaign` taxonomy**
+  on `hw_popup`; **exactly one** term per popup (server-enforced).
+- [x] **Dismissal key component:** the campaign **term `term_id`** (integer),
+  keeping `hw_popup_dismissed_<postID>_<termID>` — `popup.js` unchanged (still an
+  integer after the last `_`). Immune to renames; only re-pointing to a *different*
+  term resets dismissals.
+- [x] **Zero terms → default term.** A registered, protected **"Default"** term
+  (created on activation) is the fallback; `postID` in the key keeps popups on the
+  default term distinct.
+- [x] **Two-or-more terms → deterministic trim:** keep the **lowest `term_id`**,
+  strip the rest. Applied on save (clean stored data) **and** on read (the
+  `get_campaign_term_id()` helper is the single source of truth for the key, so the
+  front end is correct even after a dirty REST/quick-edit/import write).
+- [x] **Taxonomy visibility:** `public => false`, `publicly_queryable => false`,
+  `hierarchical => false`, `show_in_rest => true` — same "never surface a front-end
+  URL / sitemap entry" rule the CPT follows.
+- [x] **Known behaviour change (was monotonic):** re-pointing a popup back to a
+  *previously-used* term leaves prior dismissers suppressed. Accepted — campaigns
+  are now human-named, so reusing a term is a deliberate "resume this campaign" act,
+  not an accident. **HANDOFF / AC #6 wording** shifts from "increment the campaign
+  id" to "assign a new campaign term."
 
 ---
 
@@ -355,6 +393,69 @@ free" rules before release.
 - [ ] Full run through all 13 acceptance criteria on `devx.headwall.tech`
 - [ ] `readme.txt` (WP.org format) + `LICENSE` (GPLv2-or-later)
 - [ ] Bump version to 1.0.0
+
+---
+
+### Milestone 11: Campaign Taxonomy Refactor 🚧
+
+**Status:** In Progress
+**Priority:** High (ahead of the client deploy)
+**Target:** today (13 July 2026)
+
+**Goal:** Replace the per-popup `_hw_popup_campaign_id` integer counter and the
+"Start new campaign" button with a **campaign taxonomy** (see the revised
+"Campaign model" decisions above). Full scope: model + server enforcement +
+rebuilt sidebar control. `popup.js` is untouched (the key's last segment stays an
+integer term id).
+
+**Constants (`constants.php`)**
+- [ ] Add `TAXONOMY = 'hw_popup_campaign'` and default-term constants
+  (`DEF_CAMPAIGN_TERM_SLUG = 'default'`, `DEF_CAMPAIGN_TERM_NAME = 'Default'`)
+- [ ] Deprecate `META_CAMPAIGN_ID` / `DEF_CAMPAIGN_ID` — remove once nothing reads
+  them (front-end + sidebar cut over first)
+
+**Model & enforcement (resurrect `includes/class-campaign.php`, dropped in M5)**
+- [ ] `register_taxonomy()` — `hw_popup_campaign` on `hw_popup`, non-hierarchical,
+  `public=false`, `publicly_queryable=false`, `show_in_rest=true`,
+  `show_admin_column=true`; registered from `Plugin::init()`
+- [ ] `ensure_default_term()` — create the "Default" term if absent; called on the
+  activation hook (and defensively on read)
+- [ ] `normalize_terms( $post_id )` — trim to a single term (lowest `term_id`
+  survives); zero → assign Default. Wired server-side on save so REST / quick-edit /
+  bulk-edit / import writes can't leave a popup multi-termed
+- [ ] `get_campaign_term_id( $post_id ): int` — SESE single-source-of-truth for the
+  key: return the one term, normalizing on read (many → lowest id; none → Default)
+- [ ] Wire the save-time normalization + taxonomy registration in `Plugin` (house
+  rule: all `add_action`/`add_filter` live in `Plugin::run()/init()/admin_init()`)
+
+**Front end (`class-frontend.php`)**
+- [ ] `build_config()`: source `campaignId` from `Campaign::get_campaign_term_id()`
+  instead of `META_CAMPAIGN_ID` — the only front-end change; `popup.js` unchanged
+- [ ] Verify the localized `campaignId` is still an integer cast
+
+**Editor sidebar (`src/` → rebuild `build/`)**
+- [ ] Replace `src/campaign.js` (Campaign ID display + "Start new campaign" button)
+  with a **single-select campaign-term control** — pick an existing term or create a
+  new one; bind to the taxonomy via core-data (`getEntityRecords`/`saveEntityRecord`
+  for `taxonomy`, or the post's term selection), enforcing one selection
+- [ ] Remove the `_hw_popup_campaign_id` field usage from the panel/store
+- [ ] `npm run build` → commit `build/` (chmod +x node_modules bins first — see
+  isp-tick host quirk memory)
+
+**Uninstall (`uninstall.php`, folds into M8)**
+- [ ] Remove `hw_popup_campaign` term relationships + the terms themselves on the
+  "remove all data" path; leave them in place on a plain deactivation
+- [ ] Clean up any orphaned `_hw_popup_campaign_id` post meta from pre-refactor data
+
+**Verify**
+- [ ] Headless (`wp eval-file`, Paul's style): a fresh popup gets the Default term;
+  assigning two terms normalizes to one (lowest id); `get_campaign_term_id()` and
+  the localized `campaignId` agree; re-pointing to a new term changes the key
+- [ ] Browser: dismiss under term A, re-point to term B, confirm the popup shows
+  again (the taxonomy equivalent of **AC #6**) — folds into the M3/M6/M7 smoke test
+- [ ] Migration: greenfield at the client (first deploy, no existing popups) — **no
+  data migration needed**; the devx demo popup (14613) just picks up Default on its
+  next normalize
 
 ---
 
